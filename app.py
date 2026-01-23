@@ -54,3 +54,4 @@ if st.button("Analyze Health"):
     tips = generate_health_tips(age, bmi, condition, activity, diet)
     st.subheader("Health Tips")
     st.write(tips)
+
