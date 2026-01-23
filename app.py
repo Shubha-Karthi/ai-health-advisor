@@ -2,10 +2,11 @@ import os
 import streamlit as st
 import google.generativeai as genai
 
+# ---------------- CONFIG ----------------
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-
 model = genai.GenerativeModel("models/gemini-flash-latest")
 
+# ---------------- FUNCTIONS ----------------
 def calculate_bmi(weight, height_cm):
     height_m = height_cm / 100
     return round(weight / (height_m ** 2), 2)
@@ -26,15 +27,22 @@ You are a professional health advisor.
 
 Age: {age}
 BMI: {bmi}
-Condition: {condition}
+Health Condition: {condition}
 Activity Level: {activity}
 Diet Type: {diet}
 
-Give exactly 5 simple health tips.
+Give exactly 5 simple, practical health tips in numbered points.
 """
-    response = model.generate_content(prompt)
-    return response.text
 
+    response = model.generate_content(prompt)
+
+    if response.candidates:
+        return response.candidates[0].content.parts[0].text
+    else:
+        return "Unable to generate health tips right now."
+
+# ---------------- UI ----------------
+st.set_page_config(page_title="AI Health Advisor", page_icon="🩺")
 st.title("🩺 AI Health Advisor")
 
 age = st.number_input("Age", 10, 100)
@@ -48,10 +56,11 @@ if st.button("Analyze Health"):
     bmi = calculate_bmi(weight, height)
     condition = bmi_category(bmi)
 
-    st.write(f"**BMI:** {bmi}")
-    st.write(f"**Condition:** {condition}")
+    st.success(f"BMI: {bmi}")
+    st.info(f"Condition: {condition}")
 
-    tips = generate_health_tips(age, bmi, condition, activity, diet)
-    st.subheader("Health Tips")
+    with st.spinner("Generating personalized health tips..."):
+        tips = generate_health_tips(age, bmi, condition, activity, diet)
+
+    st.subheader("💡 Personalized Health Tips")
     st.write(tips)
-
